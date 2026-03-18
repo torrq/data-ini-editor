@@ -1,6 +1,6 @@
-# OSRO Plugin
+# OSRO DATA.INI Editor
 
-A desktop app for editing the OSRO Revo plugin.ini file.
+A desktop app for editing OSRO MR's DATA.INI file.
 
 Built with Tauri (Rust backend) + React + Tailwind CSS.
 
