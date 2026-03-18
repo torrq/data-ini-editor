@@ -1,0 +1,35 @@
+{
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build",
+    "devPath": "http://localhost:1420",
+    "distDir": "../dist"
+  },
+  "package": {
+    "productName": "DATA.INI Editor",
+    "version": "0.1.0"
+  },
+  "tauri": {
+    "allowlist": {
+      "dialog": { "open": true },
+      "window": { "close": true }
+    },
+    "bundle": {
+      "active": true,
+      "targets": "all",
+      "identifier": "com.osro.data-ini-editor",
+      "icon": ["icons/icon.ico"]
+    },
+    "security": { "csp": null },
+    "windows": [
+      {
+        "title": "DATA.INI Editor",
+        "width": 560,
+        "height": 640,
+        "resizable": true,
+        "fullscreen": false,
+        "decorations": true
+      }
+    ]
+  }
+}
