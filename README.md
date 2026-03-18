@@ -1,8 +1,10 @@
-# OSRO Plugin
+# OSRO DATA.INI Editor
 
-A desktop app for editing the OSRO Revo plugin.ini file.
+A desktop utility for managing the GRF load order in OldschoolRO's `DATA.INI` file.
 
-Built with Tauri (Rust backend) + React + Tailwind CSS.
+`DATA.INI` tells the Ragnarok Online client which `.grf` archives to load, and in what order. Files higher in the list take priority over lower ones. This editor lets you view, reorder, add, and remove entries without touching a text file by hand.
+
+Built with Tauri v1 (Rust backend) + React + Tailwind CSS. Windows only.
 
 ---
 
@@ -12,7 +14,7 @@ Built with Tauri (Rust backend) + React + Tailwind CSS.
 - [Rust](https://rustup.rs/) (stable toolchain)
 - [Tauri v1 prerequisites for Windows](https://tauri.app/v1/guides/getting-started/prerequisites/#setting-up-windows)
   - Microsoft C++ Build Tools
-  - WebView2 (usually already installed on Windows 10/11)
+  - WebView2 (already present on Windows 10/11)
 
 ---
 
@@ -29,27 +31,57 @@ npm run tauri dev
 npm run tauri build
 ```
 
-The built executable will be in `src-tauri/target/release/`.
+The standalone executable lands in `src-tauri/target/release/`.
+The bundled installer (NSIS) lands in `src-tauri/target/release/bundle/nsis/`.
+
+---
+
+## Usage
+
+Place the `.exe` in the same folder as `DATA.INI` (your RO client directory) and run it. The app auto-loads the file on startup — no browse dialog needed.
 
 ---
 
 ## Features
 
-- **Open / Save / Save As** — reads and writes plugin.ini preserving section headers
-- **Command Status** — toggles and numeric fields for all overlay settings
-- **Client** — window lock, server ping, login video toggles with troubleshooting hints
-- **Fonts** — UI font + screen render font configuration
-- **Turbo Hotkeys** — key + suffix editor for all 4 BTN_ID slots
-- **Global Configs** — dead cell drawing, fade percent slider, AOE indicator
-- **Cell Colors** — ARGB color pickers for square, circle, and dead cell overlays
-- **Images** — filename inputs with Browse buttons for all skill image mappings
-- **AOE Timings** — duration editor for all timed AOE skills
-- **AOE Colors** — searchable, filterable grid of ARGB color pickers for 60+ skills
+**GRF list**
+- Displays all active GRF entries with their slot number and file size
+- Slot numbers are load-order indices (0 = highest priority)
+- Drag-and-drop rows to reorder, or use the ▲ ▼ arrow buttons
+- Remove individual entries with the × button
+
+**Add GRF**
+- Dropdown is populated by scanning the game folder for `.grf` files not already in the list
+- File sizes are shown in the dropdown alongside each filename
+
+**Presets**
+- **Defaults** — resets the list to the standard OSRO load order (`datamr2.grf`, `datamr.grf`, `palettes.grf`, `data.grf`)
+- **Graymap** — one-click preset that adds `graymap.grf` at the top for the graymap visual mode
+
+**Profiles**
+- Save the current load order as a named profile
+- Load, rename, or delete profiles at any time
+- All profiles are stored in `data.ini.profiles` (JSON) in the same folder as the exe
+- If a profile references files that aren't found in your game folder when loading, a dialog shows which files are present vs. missing and lets you load the available ones or cancel
+
+**Save**
+- Changes are not auto-saved — click **Save** (or `Ctrl+S` equivalent) to write to `DATA.INI`
+- Closing the window with unsaved changes prompts for confirmation
 
 ---
 
-## Notes
+## File format
 
-- The app preserves original section headers when saving (e.g. `[ Turbo Hotkeys ]` stays as-is)
-- Comments in the original file are stripped on save — keep a backup if you rely on them
-- Changes are not auto-saved; use Ctrl+S equivalent or the Save button
+`DATA.INI` uses a simple `[Data]` section with sequential numeric keys:
+
+```ini
+[Data]
+0=datamr2.grf
+1=datamr.grf
+2=palettes.grf
+3=data.grf
+```
+
+The editor reads and writes this format. The `[Data]` section header is preserved; any comments in the original file are stripped on save.
+
+`data.ini.profiles` is a JSON file managed entirely by this app — don't edit it by hand unless you know what you're doing.

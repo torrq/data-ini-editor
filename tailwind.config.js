@@ -4,27 +4,33 @@ export default {
   theme: {
     extend: {
       colors: {
-        base:           '#121415',
-        surface:        '#171a1d',
-        panel:          '#1c2026',
-        border:         '#252b33',
-        'border-bright':'#2f3a47',
-        accent:         '#5caae3',   // RO blue inside logo
-        'accent-dim':   '#3a7ab0',
-        silver:         '#f6f8ef',   // OS light inside logo
-        'silver-dim':   '#c8cfc8',
-        header:         '#e2edfc',   // top header text light
-        'header-dim':   '#b1ceef',   // top header text dark
-        green:          '#4ade80',
-        amber:          '#fbbf24',
-        red:            '#f87171',
-        text:           '#e2edfc',
-        muted:          '#637080',
-        subtle:         '#2a3340',
+        // ── Backgrounds ───────────────────────────────────────────────
+        base:           '#dce8f4',   // bright blue-white content area
+        surface:        '#e8f2fc',   // slightly lighter — cards/rows
+        panel:          '#c8d8ec',   // inset panels, inputs, buttons
+        // ── Borders ───────────────────────────────────────────────────
+        border:         '#7a9cc8',   // medium blue frame border
+        'border-bright':'#4a6898',   // stronger blue border
+        // ── Text ──────────────────────────────────────────────────────
+        text:           '#141e38',   // deep RO navy
+        muted:          '#3a567a',   // mid blue-slate
+        subtle:         '#7090b8',   // lighter hint text
+        // ── Accent (RO selection highlight / button blue) ─────────────
+        accent:         '#2050a0',   // title-bar blue, buttons
+        'accent-dim':   '#163880',
+        // ── Title bar chrome ──────────────────────────────────────────
+        titlebar:       '#1c2e5c',   // the dark navy title bar
+        'titlebar-text':'#c8daf0',   // light text on title bar
+        // ── Semantic ──────────────────────────────────────────────────
+        green:          '#1a6a2a',
+        amber:          '#8a5800',
+        red:            '#9a1818',
+        // ── Row highlight (selected skill row in screenshot) ──────────
+        highlight:      '#a8c8e8',
       },
       fontFamily: {
-        display: ['Montserrat', 'Arial', 'Helvetica', 'sans-serif'],
-        mono:    ['JetBrains Mono', 'Consolas', 'monospace'],
+        display: ['"Segoe UI"', 'Tahoma', 'Arial', 'sans-serif'],
+        mono:    ['Consolas', '"Courier New"', 'monospace'],
       },
     },
   },
