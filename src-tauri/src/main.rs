@@ -56,7 +56,7 @@ fn exe_dir() -> Result<std::path::PathBuf, String> {
 }
 
 fn profiles_path(mode: &str) -> Result<std::path::PathBuf, String> {
-    let filename = if mode == "HR" { "osro.ini.profiles" } else { "data.ini.profiles" };
+    let filename = if mode == "HR" { "OSRO.INI.profiles" } else { "DATA.INI.profiles" };
     Ok(exe_dir()?.join(filename))
 }
 

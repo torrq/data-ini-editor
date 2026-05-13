@@ -10,22 +10,22 @@ import {
 
 const MODES = {
   MR: {
-    label:       'MR',
-    file:        'DATA.INI',
-    locked:      ['datamr2.grf', 'datamr.grf', 'palettes.grf', 'data.grf'],
-    graymapUrl:  'https://osro.mr/graymap.grf',
+    label:      'MR',
+    file:       'DATA.INI',
+    locked:     ['datamr2.grf', 'datamr.grf', 'palettes.grf', 'data.grf'],
+    graymapUrl: 'https://osro.mr/graymap.grf',
   },
   HR: {
-    label:       'HR',
-    file:        'OSRO.INI',
-    locked:      ['osro2.grf', 'osro.grf', 'data.grf', 'race.grf'],
-    graymapUrl:  '',
+    label:      'HR',
+    file:       'OSRO.INI',
+    locked:     ['osro2.grf', 'osro.grf', 'data.grf', 'race.grf'],
+    graymapUrl: '',
   },
 }
 
 // ─── Flash helper ─────────────────────────────────────────────────────────────
 
-function flash(setStatus, msg, color = 'text-[#a8d8f8]') {
+function flash(setStatus, msg, color = 'text-accent') {
   setStatus({ msg, color })
   setTimeout(() => setStatus(null), 2500)
 }
@@ -33,7 +33,7 @@ function flash(setStatus, msg, color = 'text-[#a8d8f8]') {
 // ─── Window resize ────────────────────────────────────────────────────────────
 
 const ROW_H    = 55
-const CHROME_H = 310   // header + profiles + hint + add + locked section label
+const CHROME_H = 310
 const MIN_H    = 600
 const MAX_H    = 950
 
@@ -92,18 +92,18 @@ function GrfRow({ entry, index, total, onMove, onRemove, fileSize, onPointerDown
 
 function LockedRow({ entry, index, fileSize }) {
   return (
-    <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg border border-border/40 bg-panel/60 opacity-70">
-      <div className="text-muted/25 flex-shrink-0">
+    <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg border border-border/40 bg-panel/60">
+      <div className="text-muted/30 flex-shrink-0">
         <Lock size={13} />
       </div>
-      <span className="font-mono font-bold text-base w-6 flex-shrink-0 text-right select-none text-muted/40">
+      <span className="font-mono font-bold text-base w-6 flex-shrink-0 text-right select-none text-muted/50">
         {index}
       </span>
-      <span className="flex-1 font-mono text-sm text-muted/70 select-none italic">{entry}</span>
+      <span className="flex-1 font-mono text-sm text-muted/60 select-none italic">{entry}</span>
       {fileSize && (
         <span className="text-xs font-mono text-muted/40 flex-shrink-0 tabular-nums">{fileSize}</span>
       )}
-      <span className="text-muted/30 text-xs font-display flex-shrink-0 select-none">locked</span>
+      <span className="text-muted/40 text-xs font-display flex-shrink-0 select-none">locked</span>
     </div>
   )
 }
@@ -118,7 +118,7 @@ function ProfileChip({ profile, onLoad, onStartRename, onDelete }) {
         <span className="text-xs font-display text-muted">Delete?</span>
         <button onClick={() => { onDelete(); setConfirming(false) }}
           className="text-red text-xs font-bold font-display hover:text-red/80 transition-colors">Yes</button>
-        <span className="text-muted/30 text-xs">/</span>
+        <span className="text-muted/40 text-xs">/</span>
         <button onClick={() => setConfirming(false)}
           className="text-muted text-xs font-semibold font-display hover:text-text transition-colors">No</button>
       </div>
@@ -193,67 +193,22 @@ function MissingFilesModal({ data, onLoadAvailable, onCancel }) {
   )
 }
 
-// ─── Mode switch confirm modal ────────────────────────────────────────────────
-
-function ModeSwitchModal({ targetMode, onConfirm, onCancel }) {
-  return (
-    <div className="absolute inset-0 bg-base/80 backdrop-blur-sm flex items-center justify-center z-50">
-      <div className="bg-surface border border-border rounded-xl p-6 max-w-xs w-full mx-4 shadow-2xl">
-        <div className="font-display font-bold text-text mb-1">Switch to {targetMode} mode?</div>
-        <div className="text-muted text-sm mb-5">
-          You have unsaved changes. They'll be lost when switching to{' '}
-          <span className="text-text font-semibold">{MODES[targetMode].file}</span>.
-        </div>
-        <div className="flex gap-2 justify-end">
-          <button onClick={onConfirm}
-            className="px-4 py-1.5 bg-panel border border-red/40 rounded text-red text-sm font-display font-semibold hover:bg-red/10 transition-colors">
-            Switch anyway
-          </button>
-          <button onClick={onCancel}
-            className="px-4 py-1.5 bg-panel border border-border rounded text-muted text-sm font-display font-semibold hover:text-text transition-colors">
-            Stay here
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ─── Graymap download banner ──────────────────────────────────────────────────
-
 // ─── Graymap download banner ──────────────────────────────────────────────────
 
 function GraymapMissingBanner({ url, onDismiss }) {
-  const hasUrl = !!url && url.trim() !== '';
-
   return (
     <div className="mx-5 mt-3 flex items-start gap-3 px-4 py-3 bg-surface border border-amber/50 rounded-lg">
       <Download size={15} className="text-amber flex-shrink-0 mt-0.5" />
       <div className="flex-1 min-w-0">
-        <div className="text-sm font-display font-semibold text-text mb-0.5">
-          graymap.grf not found
-        </div>
-        
-        <div className="text-xs text-muted font-mono">
-          {hasUrl ? (
-            <>
-              Download it from{' '}
-              <a 
-                href={url} 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="text-accent font-semibold hover:underline underline-offset-2 transition-all"
-              >
-                {url}
-              </a>
-              {' '}and place it in your game folder.
-            </>
+        <div className="text-sm font-display font-semibold text-text mb-0.5">graymap.grf not found</div>
+        <div className="text-xs text-muted font-mono break-all">
+          {url ? (
+            <>Download it from <span className="text-accent font-semibold select-all">{url}</span> and place it in your game folder.</>
           ) : (
-            "Please place graymap.grf in your game folder."
+            'Place graymap.grf in your game folder, then try again.'
           )}
         </div>
       </div>
-      
       <button onClick={onDismiss}
         className="flex-shrink-0 w-5 h-5 flex items-center justify-center text-muted/50 hover:text-text transition-colors">
         <X size={13} />
@@ -279,7 +234,6 @@ function ProfilesPanel({ mode, profiles, setProfiles, userEntries, availableGrfs
     }
   }, [renamingName])
 
-  // Reset save form on mode change
   useEffect(() => { setSaveMode(false); setSaveName(''); setRenamingName(null) }, [mode])
 
   const isOverwrite = saveName.trim() !== '' && profiles.some(p => p.name === saveName.trim())
@@ -304,15 +258,15 @@ function ProfilesPanel({ mode, profiles, setProfiles, userEntries, availableGrfs
       setProfiles(updated)
       flash(setStatus, isOverwrite ? `Updated "${name}"` : `Saved "${name}"`)
       setSaveMode(false); setSaveName('')
-    } catch (e) { flash(setStatus, `Save failed: ${e}`, 'text-[#ff9090]') }
+    } catch (e) { flash(setStatus, `Save failed: ${e}`, 'text-red') }
   }
 
   const handleDelete = async (profileName) => {
     try {
       const updated = await invoke('delete_profile', { mode, name: profileName })
       setProfiles(updated)
-      flash(setStatus, `Deleted "${profileName}"`, 'text-[#ffd060]')
-    } catch (e) { flash(setStatus, `Failed: ${e}`, 'text-[#ff9090]') }
+      flash(setStatus, `Deleted "${profileName}"`, 'text-amber')
+    } catch (e) { flash(setStatus, `Failed: ${e}`, 'text-red') }
   }
 
   const handleRenameConfirm = async () => {
@@ -322,15 +276,15 @@ function ProfilesPanel({ mode, profiles, setProfiles, userEntries, availableGrfs
       const updated = await invoke('rename_profile', { mode, oldName: renamingName, newName })
       setProfiles(updated)
       flash(setStatus, `Renamed to "${newName}"`)
-    } catch (e) { flash(setStatus, `Rename failed: ${e}`, 'text-[#ff9090]') }
+    } catch (e) { flash(setStatus, `Rename failed: ${e}`, 'text-red') }
     setRenamingName(null)
   }
 
   return (
     <div className="mb-4 pb-4 border-b border-border/60">
       <div className="flex items-center gap-1.5 mb-2.5">
-        <BookMarked size={12} className="text-muted/50" />
-        <span className="text-muted/50 text-xs font-display font-semibold uppercase tracking-wider">Profiles</span>
+        <BookMarked size={12} className="text-muted/60" />
+        <span className="text-muted/60 text-xs font-display font-semibold uppercase tracking-wider">Profiles</span>
       </div>
       <div className="flex flex-wrap gap-2 items-center min-h-[28px]">
         {profiles.map(p =>
@@ -340,8 +294,14 @@ function ProfilesPanel({ mode, profiles, setProfiles, userEntries, availableGrfs
                 onChange={e => setRenameValue(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') handleRenameConfirm(); if (e.key === 'Escape') setRenamingName(null) }}
                 maxLength={40} className="bg-transparent font-display font-semibold text-xs text-text outline-none w-28" />
-              <button onClick={handleRenameConfirm} className="w-4 h-4 flex items-center justify-center text-green hover:text-green/80 transition-colors"><Check size={11} /></button>
-              <button onClick={() => setRenamingName(null)} className="w-4 h-4 flex items-center justify-center text-muted/50 hover:text-text transition-colors"><X size={11} /></button>
+              <button onClick={handleRenameConfirm}
+                className="w-4 h-4 flex items-center justify-center text-green hover:text-green/80 transition-colors">
+                <Check size={11} />
+              </button>
+              <button onClick={() => setRenamingName(null)}
+                className="w-4 h-4 flex items-center justify-center text-muted/50 hover:text-text transition-colors">
+                <X size={11} />
+              </button>
             </div>
           ) : (
             <ProfileChip key={p.name} profile={p}
@@ -351,7 +311,7 @@ function ProfilesPanel({ mode, profiles, setProfiles, userEntries, availableGrfs
           )
         )}
         {profiles.length === 0 && !saveMode && (
-          <span className="text-muted/30 text-xs font-mono italic">No profiles saved yet.</span>
+          <span className="text-muted/40 text-xs font-mono italic">No profiles saved yet.</span>
         )}
         {saveMode ? (
           <div className="flex items-center gap-1.5">
@@ -368,12 +328,14 @@ function ProfilesPanel({ mode, profiles, setProfiles, userEntries, availableGrfs
               <Check size={13} />
             </button>
             <button onClick={() => { setSaveMode(false); setSaveName('') }}
-              className="w-6 h-6 flex items-center justify-center text-muted/40 hover:text-text rounded transition-colors"><X size={13} /></button>
+              className="w-6 h-6 flex items-center justify-center text-muted/40 hover:text-text rounded transition-colors">
+              <X size={13} />
+            </button>
             {isOverwrite && <span className="text-amber text-xs font-display">overwrites existing</span>}
           </div>
         ) : (
           <button onClick={() => setSaveMode(true)}
-            className="flex items-center gap-1 px-2.5 py-1 bg-panel border border-dashed border-border hover:border-accent/50 hover:text-accent text-muted/40 rounded-full text-xs font-display font-semibold transition-colors"
+            className="flex items-center gap-1 px-2.5 py-1 bg-panel border border-dashed border-border hover:border-accent/50 hover:text-accent text-muted/50 rounded-full text-xs font-display font-semibold transition-colors"
             title="Save current load order as a named profile">
             <Plus size={10} />Save current
           </button>
@@ -386,19 +348,18 @@ function ProfilesPanel({ mode, profiles, setProfiles, userEntries, availableGrfs
 // ─── App ──────────────────────────────────────────────────────────────────────
 
 export default function App() {
-  const [mode, setMode]                 = useState('MR')  // set from binary at boot
-  const [pendingMode, setPendingMode]   = useState(null)   // unused, kept for safety
-  const [filePath, setFilePath]         = useState(null)
-  const [userEntries, setUserEntries_]  = useState([])     // editable entries only
-  const [dirty, setDirty]               = useState(false)
-  const [status, setStatus]             = useState(null)
-  const [errors, setErrors]             = useState({})     // { MR: msg, HR: msg }
-  const [loading, setLoading]           = useState(true)
-  const [confirmQuit, setConfirmQuit]   = useState(false)
+  const [mode, setMode]                   = useState('MR')
+  const [filePath, setFilePath]           = useState(null)
+  const [userEntries, setUserEntries_]    = useState([])
+  const [dirty, setDirty]                 = useState(false)
+  const [status, setStatus]               = useState(null)
+  const [fileError, setFileError]         = useState(null)
+  const [loading, setLoading]             = useState(true)
+  const [confirmQuit, setConfirmQuit]     = useState(false)
   const [availableGrfs, setAvailableGrfs] = useState([])
-  const [addSelected, setAddSelected]   = useState('')
-  const [profiles, setProfiles]         = useState([])
-  const [missingModal, setMissingModal] = useState(null)
+  const [addSelected, setAddSelected]     = useState('')
+  const [profiles, setProfiles]           = useState([])
+  const [missingModal, setMissingModal]   = useState(null)
   const [graymapBanner, setGraymapBanner] = useState(false)
 
   const dragState = useRef({ active: false, fromIndex: -1, toIndex: -1 })
@@ -408,7 +369,6 @@ export default function App() {
 
   const modeConfig = MODES[mode]
 
-  // setUserEntries always marks dirty
   const setUserEntries = useCallback((v) => {
     setUserEntries_(v)
     setDirty(true)
@@ -420,19 +380,18 @@ export default function App() {
     const cfg = MODES[m]
     try {
       const [path, config] = await invoke('auto_load_config', { filename: cfg.file })
-      // Strip locked entries from whatever position they appear — userEntries is everything else
       const lockedSet = new Set(cfg.locked)
       const user = config.entries.filter(e => !lockedSet.has(e))
       setFilePath(path)
       setUserEntries_(user)
       setDirty(false)
-      setErrors(prev => ({ ...prev, [m]: null }))
+      setFileError(null)
       fitWindow(user.length, cfg.locked.length)
     } catch (err) {
       setFilePath(null)
       setUserEntries_([])
       setDirty(false)
-      setErrors(prev => ({ ...prev, [m]: String(err) }))
+      setFileError(String(err))
       fitWindow(0, cfg.locked.length)
     }
     const profs = await invoke('get_profiles', { mode: m }).catch(() => [])
@@ -446,6 +405,7 @@ export default function App() {
     invoke('get_build_mode')
       .then(m => {
         setMode(m)
+        document.documentElement.dataset.mode = m
         return loadMode(m)
       })
       .then(() => setLoading(false))
@@ -462,22 +422,6 @@ export default function App() {
     return () => { unlisten.then(fn => fn()) }
   }, [dirty])
 
-  // ── Mode switching ────────────────────────────────────────────────────────
-
-  const requestModeSwitch = (m) => {
-    if (m === mode) return
-    if (dirty) { setPendingMode(m); return }
-    doModeSwitch(m)
-  }
-
-  const doModeSwitch = async (m) => {
-    setPendingMode(null)
-    setMode(m)
-    setAddSelected('')
-    setGraymapBanner(false)
-    await loadMode(m)
-  }
-
   // ── Data helpers ──────────────────────────────────────────────────────────
 
   const fullEntries = [...userEntries, ...modeConfig.locked]
@@ -488,12 +432,12 @@ export default function App() {
       await invoke('save_config', { path: filePath, config: { entries: fullEntries } })
       setDirty(false)
       flash(setStatus, 'Saved')
-    } catch (e) { flash(setStatus, `Save failed: ${e}`, 'text-[#ff9090]') }
+    } catch (e) { flash(setStatus, `Save failed: ${e}`, 'text-red') }
   }
 
   const handleReset = () => {
-    setUserEntries([])   // locked entries always appended on save; "defaults" = just the locked set
-    flash(setStatus, 'Reset to defaults — save to apply', 'text-[#ffd060]')
+    setUserEntries([])
+    flash(setStatus, 'Reset to defaults — save to apply', 'text-amber')
   }
 
   const handleGraymap = () => {
@@ -502,7 +446,7 @@ export default function App() {
     if (!userEntries.includes('graymap.grf')) {
       setUserEntries(['graymap.grf', ...userEntries.filter(e => e !== 'graymap.grf')])
     }
-    flash(setStatus, 'Graymap mode set — save to apply', 'text-[#a8d8f8]')
+    flash(setStatus, 'Graymap mode set — save to apply')
   }
 
   const handleMove = (from, to) => {
@@ -578,13 +522,10 @@ export default function App() {
   const grfSizeMap = {}
   for (const g of availableGrfs) grfSizeMap[g.name] = g.size
 
-  // Unused = on disk, not in user entries, not a locked entry
   const lockedSet = new Set(modeConfig.locked)
   const unusedGrfs = availableGrfs.filter(g => !userEntries.includes(g.name) && !lockedSet.has(g.name))
 
   const doQuit = async () => { setDirty(false); await appWindow.close() }
-
-  const fileError = errors[mode]
 
   // ── Loading ───────────────────────────────────────────────────────────────
 
@@ -621,13 +562,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Mode switch confirm modal */}
-      {pendingMode && (
-        <ModeSwitchModal targetMode={pendingMode}
-          onConfirm={() => doModeSwitch(pendingMode)}
-          onCancel={() => setPendingMode(null)} />
-      )}
-
       {/* Missing files modal */}
       {missingModal && (
         <MissingFilesModal data={missingModal}
@@ -635,15 +569,14 @@ export default function App() {
             const { profile, missing } = missingModal
             setMissingModal(null)
             setUserEntries(available)
-            flash(setStatus, `Loaded "${profile.name}" — ${missing.length} file${missing.length !== 1 ? 's' : ''} skipped`, 'text-[#ffd060]')
+            flash(setStatus, `Loaded "${profile.name}" — ${missing.length} file${missing.length !== 1 ? 's' : ''} skipped`, 'text-amber')
           }}
           onCancel={() => setMissingModal(null)} />
       )}
 
       {/* Header / titlebar */}
-      <header className="flex items-center gap-3 px-5 py-3 border-b border-border bg-titlebar flex-shrink-0">
-
-        {/* File path + dirty indicator */}
+      <header className="flex items-center gap-3 px-5 py-3 border-b bg-titlebar flex-shrink-0"
+        style={{borderColor: 'var(--tb-border-bottom)'}}>
         <div className="flex-1 min-w-0">
           {filePath ? (
             <div className="flex items-center gap-2">
@@ -653,43 +586,41 @@ export default function App() {
                   return parts.length >= 2 ? parts.slice(-2).join('\\') : filePath
                 })()}
               </span>
-              {dirty && <span className="text-yellow-300 text-xs font-mono flex-shrink-0">● unsaved</span>}
+              {dirty && <span className="text-amber text-xs font-mono flex-shrink-0">● unsaved</span>}
             </div>
           ) : (
             <span className="text-titlebar-text/30 text-xs font-mono">{modeConfig.file} not found</span>
           )}
         </div>
-
         {status && <span className={`text-xs font-mono flex-shrink-0 ${status.color}`}>{status.msg}</span>}
-
         <div className="flex gap-2 flex-shrink-0">
-          <button 
-            onClick={handleReset}
-            className="px-3 py-1.5 bg-panel border border-border rounded text-titlebar-text/80 text-sm font-display font-semibold hover:border-accent hover:text-text transition-colors"
-            title="Reset to default load order (clears optional entries)"
-          >
+          <button onClick={handleReset}
+            className="px-3 py-1.5 rounded text-titlebar-text/80 text-sm font-display font-semibold transition-colors"
+            style={{background: 'var(--tb-btn-bg)', border: '1px solid var(--tb-btn-border)'}}
+            title="Reset to default load order (clears optional entries)">
             <RotateCcw size={13} className="inline mr-1.5 -mt-0.5" />
             Defaults
           </button>
-
-          <button 
-            onClick={handleGraymap}
-            className="px-3 py-1.5 bg-panel border border-border rounded text-titlebar-text/80 text-sm font-display font-semibold hover:border-accent hover:text-text transition-colors"
-            title="Add graymap.grf at the top"
-          >
+          <button onClick={handleGraymap}
+            className="px-3 py-1.5 rounded text-titlebar-text/80 text-sm font-display font-semibold transition-colors"
+            style={{background: 'var(--tb-btn-bg)', border: '1px solid var(--tb-btn-border)'}}
+            title="Add graymap.grf at the top">
             <Map size={13} className="inline mr-1.5 -mt-0.5" />
             Graymap
           </button>
-
-          <button 
-            onClick={handleSave} 
-            disabled={!dirty || !filePath}
-            className={`px-3 py-1.5 rounded text-sm font-display font-semibold border transition-colors ${
-              dirty && filePath
-                ? 'bg-accent border-accent text-[#0a1f18] hover:bg-accent-dim hover:border-accent-dim font-semibold'
-                : 'bg-panel border-border text-titlebar-text/30 cursor-not-allowed'
-            }`}
-          >
+          <button onClick={handleSave} disabled={!dirty || !filePath}
+            className="px-3 py-1.5 rounded text-sm font-display font-semibold transition-colors"
+            style={dirty && filePath ? {
+              background: 'var(--tb-save-bg)',
+              border: '1px solid var(--tb-save-border)',
+              color: 'var(--tb-save-text)',
+            } : {
+              background: 'var(--tb-btn-bg)',
+              border: '1px solid var(--tb-btn-border)',
+              color: 'var(--c-titlebar-text)',
+              opacity: 0.3,
+              cursor: 'not-allowed',
+            }}>
             Save
           </button>
         </div>
@@ -703,7 +634,6 @@ export default function App() {
       {/* Content */}
       <main className="flex-1 overflow-y-auto px-5 pt-4 pb-5">
 
-        {/* File-not-found error */}
         {fileError ? (
           <div className="mb-4 flex items-start gap-3 px-4 py-3 bg-surface border border-red/40 rounded-lg">
             <AlertTriangle size={15} className="text-red flex-shrink-0 mt-0.5" />
@@ -726,7 +656,7 @@ export default function App() {
             <div className="space-y-1.5 mb-2">
               {userEntries.length === 0 && (
                 <div className="text-muted/30 text-sm font-mono text-center py-6 border border-dashed border-border/40 rounded-lg">
-                  No optional entries. The defaults below are always included.
+                  No optional entries. The locked files below are always included.
                 </div>
               )}
               {userEntries.map((entry, i) => (
@@ -746,18 +676,15 @@ export default function App() {
             {/* Locked rows */}
             <div className="space-y-1.5 mb-5">
               {modeConfig.locked.map((entry, i) => (
-                <LockedRow
-                  key={entry}
-                  entry={entry}
+                <LockedRow key={entry} entry={entry}
                   index={userEntries.length + i}
-                  fileSize={grfSizeMap[entry]}
-                />
+                  fileSize={grfSizeMap[entry]} />
               ))}
             </div>
 
             {/* Add GRF */}
             <div className="border-t border-border/60 pt-4">
-              <div className="text-muted/50 text-xs font-display font-semibold uppercase tracking-wider mb-2">Add GRF</div>
+              <div className="text-muted/60 text-xs font-display font-semibold uppercase tracking-wider mb-2">Add GRF</div>
               <div className="flex gap-2">
                 <select value={addSelected} onChange={e => setAddSelected(e.target.value)}
                   className="field-input flex-1">

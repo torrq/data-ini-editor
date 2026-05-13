@@ -2,63 +2,97 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ─── HR theme (green, dark) ─────────────────────────────────────────────── */
+:root,
+[data-mode="HR"] {
+  --c-base:          #080f0c;
+  --c-surface:       #0a1a14;
+  --c-panel:         #0c1f1a;
+  --c-border:        #2e5a4a;
+  --c-border-bright: #3f7a63;
+  --c-accent:        #00ff9f;
+  --c-accent-dim:    #7fffd1;
+  --c-accent-shadow: rgba(0,255,158,0.35);
+  --c-silver:        #e6f0eb;
+  --c-silver-dim:    #9ec5b8;
+  --c-header:        #e6f0eb;
+  --c-header-dim:    #b8e0d2;
+  --c-green:         #22ffaa;
+  --c-amber:         #f5c04a;
+  --c-red:           #ff6b6b;
+  --c-text:          #e6f0eb;
+  --c-muted:         #9ec5b8;
+  --c-subtle:        #6a9b8a;
+  --c-panel-hover:   #1f3f35;
+  --c-tertiary:      #0f2a22;
+  --c-titlebar:      #041a10;
+  --c-titlebar-text: #b8e0d2;
+  --c-highlight:     rgba(0,255,158,0.15);
+  --scrollbar-track: #0a1a14;
+  --scrollbar-thumb: #2e5a4a;
+  --scrollbar-hover: #3f7a63;
+  --range-track:     #2e5a4a;
+  --range-thumb:     #00ff9f;
+  --body-bg:         #020403;
+}
+
+/* ─── MR theme (dark crimson, gold highlights) ───────────────────────────── */
+[data-mode="MR"] {
+  --c-base:          #0f0404;
+  --c-surface:       #1a0808;
+  --c-panel:         #200c0c;
+  --c-border:        #5a2222;
+  --c-border-bright: #7a3535;
+  --c-accent:        #ffd060;
+  --c-accent-dim:    #ffe8a0;
+  --c-accent-shadow: rgba(255,208,96,0.35);
+  --c-silver:        #fff4e0;
+  --c-silver-dim:    #d4b896;
+  --c-header:        #fff4e0;
+  --c-header-dim:    #e8c890;
+  --c-green:         #80d080;
+  --c-amber:         #ffd060;
+  --c-red:           #ff7070;
+  --c-text:          #fff4e0;
+  --c-muted:         #c8a070;
+  --c-subtle:        #8a6040;
+  --c-panel-hover:   #3a1010;
+  --c-tertiary:      #150505;
+  --c-titlebar:      #200404;
+  --c-titlebar-text: #e8c890;
+  --c-highlight:     rgba(255,208,96,0.15);
+  --scrollbar-track: #1a0808;
+  --scrollbar-thumb: #5a2222;
+  --scrollbar-hover: #7a3535;
+  --range-track:     #5a2222;
+  --range-thumb:     #ffd060;
+  --body-bg:         #080202;
+}
+
 @layer base {
-  * {
-    box-sizing: border-box;
-  }
-  
+  * { box-sizing: border-box; }
+
   body {
-    background: #020403;
-    color: #e6f0eb;
-    font-family: 'Montserrat', Arial, Helvetica, sans-serif;
+    background: var(--body-bg);
+    color: var(--c-text);
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
     overflow: hidden;
     user-select: none;
   }
 
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-  ::-webkit-scrollbar-track {
-    background: #0a1a14;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: #2e5a4a;
-    border-radius: 3px;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: #3f7a63;
-  }
+  ::-webkit-scrollbar       { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+  ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-hover); }
 
-  input[type="color"] {
-    -webkit-appearance: none;
-    border: none;
-    padding: 0;
-    cursor: pointer;
-  }
-  input[type="color"]::-webkit-color-swatch-wrapper {
-    padding: 0;
-  }
-  input[type="color"]::-webkit-color-swatch {
-    border: none;
-    border-radius: 4px;
-  }
+  input[type="color"]                            { -webkit-appearance: none; border: none; padding: 0; cursor: pointer; }
+  input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+  input[type="color"]::-webkit-color-swatch      { border: none; border-radius: 4px; }
 
-  input[type="range"] {
-    -webkit-appearance: none;
-    height: 4px;
-    border-radius: 2px;
-    background: #2e5a4a;
-    outline: none;
-  }
-  input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: #00ff9f;        /* Changed from blue to green */
-    cursor: pointer;
-  }
+  input[type="range"]                     { -webkit-appearance: none; height: 4px; border-radius: 2px; background: var(--range-track); outline: none; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--range-thumb); cursor: pointer; }
+
+  select, option { background: var(--c-surface); color: var(--c-text); }
 }
 
 @layer components {
@@ -66,28 +100,30 @@
     @apply bg-panel border border-border rounded px-3 py-1.5 text-text font-mono text-sm
            focus:outline-none focus:border-accent transition-colors w-full;
   }
+  .field-label  { @apply text-muted text-xs font-display font-semibold uppercase tracking-wide; }
+  .section-card { @apply bg-surface border border-border rounded-lg p-5 mb-4; }
+  .section-title { @apply text-text font-display font-bold text-xl tracking-wide mb-1; }
+  .divider      { @apply border-t border-border my-4; }
+  .badge        { @apply font-mono text-xs px-1.5 py-0.5 rounded bg-panel border border-border text-muted; }
+}
 
-  .field-label {
-    @apply text-muted text-xs font-display font-semibold uppercase tracking-wide;
-  }
-
-  .section-card {
-    @apply bg-surface border border-border rounded-lg p-5 mb-4;
-  }
-
-  .section-title {
-    @apply text-text font-display font-bold text-xl tracking-wide mb-1;
-  }
-
-  .section-subtitle {
-    @apply text-muted text-sm font-display mb-5;
-  }
-
-  .divider {
-    @apply border-t border-border my-4;
-  }
-
-  .badge {
-    @apply font-mono text-xs px-1.5 py-0.5 rounded bg-panel border border-border text-muted;
-  }
+/* ─── Titlebar button vars (can't do Tailwind arbitrary on these easily) ─── */
+:root,
+[data-mode="HR"] {
+  --tb-btn-bg:        #0a2e20;
+  --tb-btn-border:    #1a5a3a;
+  --tb-save-bg:       #00c878;
+  --tb-save-border:   #00a060;
+  --tb-save-text:     #021a0e;
+  --tb-save-hover:    #00e090;
+  --tb-border-bottom: #021008;
+}
+[data-mode="MR"] {
+  --tb-btn-bg:        #3a0c0c;
+  --tb-btn-border:    #6a2222;
+  --tb-save-bg:       #ffd060;
+  --tb-save-border:   #c8a030;
+  --tb-save-text:     #1a0808;
+  --tb-save-hover:    #ffe080;
+  --tb-border-bottom: #0f0202;
 }

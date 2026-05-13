@@ -7,7 +7,8 @@
     "build": "vite build",
     "tauri": "tauri",
     "build:mr": "tauri build --config src-tauri/tauri.mr.conf.json",
-    "build:hr": "cross-env OSRO_MODE=HR tauri build --config src-tauri/tauri.hr.conf.json"
+    "build:hr": "cross-env OSRO_MODE=HR tauri build --config src-tauri/tauri.hr.conf.json",
+    "build:all": "npm run build:mr && npm run build:hr"
   },
   "dependencies": {
     "@tauri-apps/api": "^1.6.0",

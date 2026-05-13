@@ -6,7 +6,7 @@
     "distDir": "../dist"
   },
   "package": {
-    "productName": "OSRO Midrate - INI Editor",
+    "productName": "OsRO MR INI Editor",
     "version": "0.1.0"
   },
   "tauri": {
@@ -18,12 +18,12 @@
       "active": true,
       "targets": "all",
       "identifier": "com.osro.data-ini-editor-mr",
-      "icon": ["icons/icon.ico"]
+      "icon": ["../src/assets/mr.ico"]
     },
     "security": { "csp": null },
     "windows": [
       {
-        "title": "OSRO Midrate - INI Editor",
+        "title": "OsRO MR INI Editor",
         "width": 800,
         "height": 1000,
         "resizable": true,
