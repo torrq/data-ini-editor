@@ -12,7 +12,7 @@
   "tauri": {
     "allowlist": {
       "dialog": { "open": true },
-      "window": { "close": true, "setSize": true }
+      "window": { "close": true }
     },
     "bundle": {
       "active": true,
@@ -24,8 +24,8 @@
     "windows": [
       {
         "title": "DATA.INI Editor",
-        "width": 750,
-        "height": 600,
+        "width": 800,
+        "height": 1000,
         "resizable": true,
         "fullscreen": false,
         "decorations": true
