@@ -12,7 +12,8 @@
   "tauri": {
     "allowlist": {
       "dialog": { "open": true },
-      "window": { "close": true, "setSize": true }
+      "window": { "close": true, "setSize": true },
+      "shell": { "open": true }
     },
     "bundle": {
       "active": true,

@@ -1,10 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { invoke } from '@tauri-apps/api/tauri'
 import { appWindow, LogicalSize } from '@tauri-apps/api/window'
-import {
-  GripVertical, X, Plus, RotateCcw, Map,
-  Pencil, Trash2, Check, BookMarked, AlertTriangle, Download, Lock
-} from 'lucide-react'
+import { open } from '@tauri-apps/api/shell'
+import { GripVertical, X, Plus, RotateCcw, Map, Pencil, Trash2, Check, AlertTriangle } from 'lucide-react'
 
 // ─── Mode config ──────────────────────────────────────────────────────────────
 
@@ -13,13 +11,15 @@ const MODES = {
     label:      'MR',
     file:       'DATA.INI',
     locked:     ['datamr2.grf', 'datamr.grf', 'palettes.grf', 'data.grf'],
+    ignored:    ['gepard.grf'],
     graymapUrl: 'https://osro.mr/graymap.grf',
   },
   HR: {
     label:      'HR',
     file:       'OSRO.INI',
     locked:     ['osro2.grf', 'osro.grf', 'data.grf', 'race.grf'],
-    graymapUrl: '',
+    ignored:    ['gepard.grf'],
+    graymapUrl: 'https://osro.gg/graymap.grf',
   },
 }
 
@@ -32,13 +32,14 @@ function flash(setStatus, msg, color = 'text-accent') {
 
 // ─── Window resize ────────────────────────────────────────────────────────────
 
-const ROW_H    = 55
-const CHROME_H = 310
+const ROW_H    = 52
+const CHROME_H = 330
 const MIN_H    = 600
 const MAX_H    = 950
+const BANNER_H = 140
 
-async function fitWindow(userCount, lockedCount) {
-  const h = Math.min(MAX_H, Math.max(MIN_H, CHROME_H + (userCount + lockedCount) * ROW_H))
+async function fitWindow(userCount, lockedCount, hasBanner = false) {
+  const h = Math.min(MAX_H, Math.max(MIN_H, CHROME_H + (userCount + lockedCount) * ROW_H + (hasBanner ? BANNER_H : 0)))
   try { await appWindow.setSize(new LogicalSize(750, h)) } catch (_) {}
 }
 
@@ -51,36 +52,59 @@ function GrfRow({ entry, index, total, onMove, onRemove, fileSize, onPointerDown
                           `Priority ${index + 1}`
 
   return (
-    <div className={`flex items-center gap-3 px-3 py-2.5 rounded-lg border transition-all
-      ${isDragging   ? 'opacity-40 border-border bg-panel' :
-        isDragTarget ? 'border-accent bg-highlight ring-2 ring-accent ring-offset-1 ring-offset-base' :
-                       'border-border bg-surface hover:border-border-bright group'}`}
+    <div
+      className={`flex items-center gap-3 px-3 py-2.5 rounded-lg border transition-all group ${
+        isDragging   ? 'opacity-40' :
+        isDragTarget ? 'ring-2 ring-accent ring-offset-1 ring-offset-base' : ''
+      }`}
+      style={{
+        background:   isDragTarget ? 'var(--c-highlight)' : `rgb(var(--c-grf-row-bg))`,
+        borderColor:  isDragTarget ? 'rgb(var(--c-accent))' : `rgb(var(--c-grf-row-border))`,
+      }}
     >
       <div onPointerDown={onPointerDown}
-        className="text-muted/40 group-hover:text-muted cursor-grab active:cursor-grabbing flex-shrink-0 touch-none select-none transition-colors"
+        className="opacity-40 group-hover:opacity-100 cursor-grab active:cursor-grabbing flex-shrink-0 touch-none select-none transition-opacity"
+        style={{color: 'rgb(var(--c-grf-text))'}}
         title="Drag to reorder">
         <GripVertical size={16} />
       </div>
-      <span className="font-mono font-bold text-base w-6 flex-shrink-0 text-right select-none text-muted">
+
+      <span className="font-mono font-bold text-base w-6 flex-shrink-0 text-right select-none"
+        style={{color: 'rgb(var(--c-grf-right))'}}>
         {index}
       </span>
-      <span className="flex-1 font-mono text-sm text-text select-none">{entry}</span>
+
+      <span className="flex-1 font-mono text-sm select-none"
+        style={{color: 'rgb(var(--c-grf-text))'}}>
+        {entry}
+      </span>
+
       {fileSize && (
-        <span className="text-xs font-mono text-muted/60 flex-shrink-0 tabular-nums">{fileSize}</span>
+        <span className="text-xs font-mono flex-shrink-0 tabular-nums"
+          style={{color: 'rgb(var(--c-grf-right))'}}>
+          {fileSize}
+        </span>
       )}
-      <span className="text-muted/50 text-xs font-display hidden group-hover:block flex-shrink-0">
+
+      <span className="text-xs font-display hidden group-hover:block flex-shrink-0"
+        style={{color: 'rgb(var(--c-grf-right))'}}>
         {priority}
       </span>
+
       <div className="flex gap-0.5 flex-shrink-0">
         <button onClick={() => onMove(index, index - 1)} disabled={index === 0}
-          className="w-6 h-6 flex items-center justify-center text-muted/60 hover:text-text disabled:opacity-20 disabled:cursor-not-allowed transition-colors text-xs"
+          className="w-6 h-6 flex items-center justify-center disabled:opacity-20 disabled:cursor-not-allowed transition-colors text-xs"
+          style={{color: 'rgb(var(--c-grf-right))'}}
           title="Move up">▲</button>
         <button onClick={() => onMove(index, index + 1)} disabled={index === total - 1}
-          className="w-6 h-6 flex items-center justify-center text-muted/60 hover:text-text disabled:opacity-20 disabled:cursor-not-allowed transition-colors text-xs"
+          className="w-6 h-6 flex items-center justify-center disabled:opacity-20 disabled:cursor-not-allowed transition-colors text-xs"
+          style={{color: 'rgb(var(--c-grf-right))'}}
           title="Move down">▼</button>
       </div>
+
       <button onClick={() => onRemove(index)}
-        className="w-6 h-6 flex items-center justify-center text-muted/50 hover:text-red transition-colors flex-shrink-0"
+        className="w-6 h-6 flex items-center justify-center hover:text-red transition-colors flex-shrink-0"
+        style={{color: 'rgb(var(--c-grf-right))'}}
         title="Remove">
         <X size={14} />
       </button>
@@ -92,18 +116,30 @@ function GrfRow({ entry, index, total, onMove, onRemove, fileSize, onPointerDown
 
 function LockedRow({ entry, index, fileSize }) {
   return (
-    <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg border border-border/40 bg-panel/60">
-      <div className="text-muted/30 flex-shrink-0">
-        <Lock size={13} />
-      </div>
-      <span className="font-mono font-bold text-base w-6 flex-shrink-0 text-right select-none text-muted/50">
+    <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg">
+      <span className="flex-shrink-0 text-sm opacity-60" style={{color: 'rgb(var(--c-grf-right))'}}>🔒</span>
+
+      <span className="font-mono font-bold text-base w-6 flex-shrink-0 text-right select-none opacity-50"
+        style={{color: 'rgb(var(--c-grf-right))'}}>
         {index}
       </span>
-      <span className="flex-1 font-mono text-sm text-muted/60 select-none italic">{entry}</span>
+
+      <span className="flex-1 font-mono text-sm select-none italic opacity-50"
+        style={{color: 'rgb(var(--c-grf-text))'}}>
+        {entry}
+      </span>
+
       {fileSize && (
-        <span className="text-xs font-mono text-muted/40 flex-shrink-0 tabular-nums">{fileSize}</span>
+        <span className="text-xs font-mono flex-shrink-0 tabular-nums opacity-50"
+          style={{color: 'rgb(var(--c-grf-right))'}}>
+          {fileSize}
+        </span>
       )}
-      <span className="text-muted/40 text-xs font-display flex-shrink-0 select-none">locked</span>
+
+      <span className="text-xs font-display flex-shrink-0 select-none opacity-50"
+        style={{color: 'rgb(var(--c-grf-right))'}}>
+        locked
+      </span>
     </div>
   )
 }
@@ -112,30 +148,34 @@ function LockedRow({ entry, index, fileSize }) {
 
 function ProfileChip({ profile, onLoad, onStartRename, onDelete }) {
   const [confirming, setConfirming] = useState(false)
+
   if (confirming) {
     return (
-      <div className="flex items-center gap-1.5 px-2.5 py-1 bg-panel border border-red/40 rounded-full">
+      <div className="flex items-center gap-1.5 px-3 py-2 rounded-full border border-red-40"
+        style={{background: 'rgb(var(--c-profile-bg))'}}>
         <span className="text-xs font-display text-muted">Delete?</span>
         <button onClick={() => { onDelete(); setConfirming(false) }}
-          className="text-red text-xs font-bold font-display hover:text-red/80 transition-colors">Yes</button>
-        <span className="text-muted/40 text-xs">/</span>
+          className="text-red text-xs font-bold font-display hover:text-red-80 transition-colors">Yes</button>
+        <span className="text-muted-40 text-xs">/</span>
         <button onClick={() => setConfirming(false)}
           className="text-muted text-xs font-semibold font-display hover:text-text transition-colors">No</button>
       </div>
     )
   }
+
   return (
     <button onClick={onLoad}
-      className="group flex items-center gap-1 px-2.5 py-1 bg-panel border border-border hover:border-accent/50 rounded-full transition-colors"
+      className="group flex items-center gap-1 px-3 py-2 rounded-full border transition-colors"
+      style={{background: 'rgb(var(--c-profile-bg))', borderColor: 'rgb(var(--c-profile-border))'}}
       title={`Load "${profile.name}"`}>
-      <span className="font-display font-semibold text-xs text-muted group-hover:text-text transition-colors">
+      <span className="font-display font-semibold text-sm text-muted group-hover:text-text transition-colors">
         {profile.name}
       </span>
       <span role="button" onClick={e => { e.stopPropagation(); onStartRename() }}
-        className="opacity-0 group-hover:opacity-100 w-4 h-4 flex items-center justify-center text-muted/60 hover:text-text transition-all rounded"
+        className="opacity-0 group-hover:opacity-100 w-4 h-4 flex items-center justify-center text-muted-60 hover:text-text transition-all rounded"
         title="Rename"><Pencil size={10} /></span>
       <span role="button" onClick={e => { e.stopPropagation(); setConfirming(true) }}
-        className="opacity-0 group-hover:opacity-100 w-4 h-4 flex items-center justify-center text-muted/60 hover:text-red transition-all rounded"
+        className="opacity-0 group-hover:opacity-100 w-4 h-4 flex items-center justify-center text-muted-60 hover:text-red transition-all rounded"
         title="Delete"><Trash2 size={10} /></span>
     </button>
   )
@@ -146,7 +186,7 @@ function ProfileChip({ profile, onLoad, onStartRename, onDelete }) {
 function MissingFilesModal({ data, onLoadAvailable, onCancel }) {
   const { profile, missing, available } = data
   return (
-    <div className="absolute inset-0 bg-base/80 backdrop-blur-sm flex items-center justify-center z-50">
+    <div className="absolute inset-0 bg-base-80 backdrop-blur-sm flex items-center justify-center z-50">
       <div className="bg-surface border border-border rounded-xl p-6 max-w-sm w-full mx-4 shadow-2xl">
         <div className="flex items-center gap-2 mb-1">
           <AlertTriangle size={15} className="text-amber flex-shrink-0" />
@@ -162,8 +202,8 @@ function MissingFilesModal({ data, onLoadAvailable, onCancel }) {
             const found = !missing.includes(entry)
             return (
               <div key={entry}
-                className={`flex items-center gap-2 px-2 py-1 rounded text-sm font-mono ${found ? 'text-text' : 'text-muted/40'}`}>
-                <span className={`text-xs flex-shrink-0 ${found ? 'text-green' : 'text-red/50'}`}>
+                className={`flex items-center gap-2 px-2 py-1 rounded text-sm font-mono ${found ? 'text-text' : 'text-muted-40'}`}>
+                <span className={`text-xs flex-shrink-0 ${found ? 'text-green' : 'text-red-50'}`}>
                   {found ? '✓' : '✗'}
                 </span>
                 <span className={found ? '' : 'line-through'}>{entry}</span>
@@ -178,12 +218,12 @@ function MissingFilesModal({ data, onLoadAvailable, onCancel }) {
           </button>
           {available.length > 0 ? (
             <button onClick={() => onLoadAvailable(available)}
-              className="px-4 py-1.5 bg-accent/10 border border-accent rounded text-accent text-sm font-display font-semibold hover:bg-accent/20 transition-colors">
+              className="px-4 py-1.5 bg-accent-10 border border-accent rounded text-accent text-sm font-display font-semibold hover:bg-accent-20 transition-colors">
               Load {available.length} available
             </button>
           ) : (
             <button disabled
-              className="px-4 py-1.5 bg-panel border border-border rounded text-muted/30 text-sm font-display font-semibold cursor-not-allowed">
+              className="px-4 py-1.5 bg-panel border border-border rounded text-muted-30 text-sm font-display font-semibold cursor-not-allowed">
               Nothing to load
             </button>
           )}
@@ -197,20 +237,29 @@ function MissingFilesModal({ data, onLoadAvailable, onCancel }) {
 
 function GraymapMissingBanner({ url, onDismiss }) {
   return (
-    <div className="mx-5 mt-3 flex items-start gap-3 px-4 py-3 bg-surface border border-amber/50 rounded-lg">
-      <Download size={15} className="text-amber flex-shrink-0 mt-0.5" />
+    <div className="mx-5 mt-3 flex items-start gap-3 px-4 py-3 bg-surface border border-amber-50 rounded-lg">
+      <span className="text-base flex-shrink-0 mt-0.5" style={{color: 'rgb(var(--c-graymap-emoji))'}}>⬇</span>
       <div className="flex-1 min-w-0">
-        <div className="text-sm font-display font-semibold text-text mb-0.5">graymap.grf not found</div>
-        <div className="text-xs text-muted font-mono break-all">
+        <div className="text-base font-display font-semibold mb-0.5" style={{color: 'rgb(var(--c-graymap-title))'}}>
+          graymap.grf not found
+        </div>
+        <div className="text-sm font-mono break-all" style={{color: 'rgb(var(--c-graymap-body))'}}>
           {url ? (
-            <>Download it from <span className="text-accent font-semibold select-all">{url}</span> and place it in your game folder.</>
+            <>Download it from{' '}
+              <a onClick={() => open(url)}
+                className="font-semibold select-all underline cursor-pointer transition-colors"
+                style={{color: 'rgb(var(--c-accent))'}}>
+                {url}
+              </a>
+              {' '}and place it in your game folder.
+            </>
           ) : (
             'Place graymap.grf in your game folder, then try again.'
           )}
         </div>
       </div>
       <button onClick={onDismiss}
-        className="flex-shrink-0 w-5 h-5 flex items-center justify-center text-muted/50 hover:text-text transition-colors">
+        className="flex-shrink-0 w-5 h-5 flex items-center justify-center text-muted-50 hover:text-text transition-colors">
         <X size={13} />
       </button>
     </div>
@@ -281,25 +330,28 @@ function ProfilesPanel({ mode, profiles, setProfiles, userEntries, availableGrfs
   }
 
   return (
-    <div className="mb-4 pb-4 border-b border-border/60">
-      <div className="flex items-center gap-1.5 mb-2.5">
-        <BookMarked size={12} className="text-muted/60" />
-        <span className="text-muted/60 text-xs font-display font-semibold uppercase tracking-wider">Profiles</span>
+    <div className="mb-4 pb-4 border-b border-border-60">
+      {/* Header */}
+      <div className="flex items-center gap-1.5 mb-3">
+        <span className="text-sm">📑</span>
+        <span className="text-sm font-display font-semibold uppercase tracking-wider text-muted-60">Profiles</span>
       </div>
-      <div className="flex flex-wrap gap-2 items-center min-h-[28px]">
+
+      <div className="flex flex-wrap gap-2 items-center min-h-[36px]">
         {profiles.map(p =>
           renamingName === p.name ? (
-            <div key={p.name} className="flex items-center gap-1 px-2 py-1 bg-panel border border-accent/60 rounded-full">
+            <div key={p.name} className="flex items-center gap-1 px-3 py-2 border border-accent-60 rounded-full"
+              style={{background: 'rgb(var(--c-profile-bg))'}}>
               <input ref={renameInputRef} value={renameValue}
                 onChange={e => setRenameValue(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') handleRenameConfirm(); if (e.key === 'Escape') setRenamingName(null) }}
-                maxLength={40} className="bg-transparent font-display font-semibold text-xs text-text outline-none w-28" />
+                maxLength={40} className="bg-transparent font-display font-semibold text-sm text-text outline-none w-28" />
               <button onClick={handleRenameConfirm}
-                className="w-4 h-4 flex items-center justify-center text-green hover:text-green/80 transition-colors">
+                className="w-4 h-4 flex items-center justify-center text-green hover:text-green-80 transition-colors">
                 <Check size={11} />
               </button>
               <button onClick={() => setRenamingName(null)}
-                className="w-4 h-4 flex items-center justify-center text-muted/50 hover:text-text transition-colors">
+                className="w-4 h-4 flex items-center justify-center text-muted-50 hover:text-text transition-colors">
                 <X size={11} />
               </button>
             </div>
@@ -310,34 +362,36 @@ function ProfilesPanel({ mode, profiles, setProfiles, userEntries, availableGrfs
               onDelete={() => handleDelete(p.name)} />
           )
         )}
+
         {profiles.length === 0 && !saveMode && (
-          <span className="text-muted/40 text-xs font-mono italic">No profiles saved yet.</span>
+          <span className="text-muted-40 text-sm font-mono italic">No profiles saved yet.</span>
         )}
+
         {saveMode ? (
           <div className="flex items-center gap-1.5">
             <input ref={saveInputRef} value={saveName}
               onChange={e => setSaveName(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') handleSave(); if (e.key === 'Escape') { setSaveMode(false); setSaveName('') } }}
-              placeholder="Profile name…" maxLength={40} className="field-input w-36 py-0.5 text-xs h-7" />
+              placeholder="Profile name…" maxLength={40} className="field-input w-36 py-0.5 text-sm h-8" />
             <button onClick={handleSave} disabled={!saveName.trim()}
               title={isOverwrite ? 'Overwrite existing profile' : 'Save'}
               className={`w-6 h-6 flex items-center justify-center rounded transition-colors ${
-                !saveName.trim() ? 'text-muted/20 cursor-not-allowed' :
-                isOverwrite      ? 'text-amber hover:text-amber/80' :
-                                   'text-accent hover:text-accent/80'}`}>
+                !saveName.trim() ? 'text-muted-20 cursor-not-allowed' :
+                isOverwrite      ? 'text-amber hover:text-amber-80' :
+                                   'text-accent hover:text-accent-80'}`}>
               <Check size={13} />
             </button>
             <button onClick={() => { setSaveMode(false); setSaveName('') }}
-              className="w-6 h-6 flex items-center justify-center text-muted/40 hover:text-text rounded transition-colors">
+              className="w-6 h-6 flex items-center justify-center text-muted-40 hover:text-text rounded transition-colors">
               <X size={13} />
             </button>
-            {isOverwrite && <span className="text-amber text-xs font-display">overwrites existing</span>}
+            {isOverwrite && <span className="text-amber text-sm font-display">overwrites existing</span>}
           </div>
         ) : (
           <button onClick={() => setSaveMode(true)}
-            className="flex items-center gap-1 px-2.5 py-1 bg-panel border border-dashed border-border hover:border-accent/50 hover:text-accent text-muted/50 rounded-full text-xs font-display font-semibold transition-colors"
+            className="flex items-center gap-1 px-3 py-2 border border-dashed border-border hover:border-accent-50 hover:text-accent text-muted-50 rounded-full text-sm font-display font-semibold transition-colors"
             title="Save current load order as a named profile">
-            <Plus size={10} />Save current
+            <Plus size={11} />Save current
           </button>
         )}
       </div>
@@ -374,8 +428,6 @@ export default function App() {
     setDirty(true)
   }, [])
 
-  // ── Load a mode's file ────────────────────────────────────────────────────
-
   const loadMode = useCallback(async (m) => {
     const cfg = MODES[m]
     try {
@@ -398,22 +450,16 @@ export default function App() {
     setProfiles(profs)
   }, [])
 
-  // ── Boot ──────────────────────────────────────────────────────────────────
-
   useEffect(() => {
     invoke('scan_grf_files').then(setAvailableGrfs).catch(() => {})
     invoke('get_build_mode')
-      .then(m => {
-        setMode(m)
-        document.documentElement.dataset.mode = m
-        return loadMode(m)
-      })
+      .then(m => { setMode(m); return loadMode(m) })
       .then(() => setLoading(false))
   }, [])
 
   useEffect(() => {
-    if (!loading) fitWindow(userEntries.length, modeConfig.locked.length)
-  }, [userEntries.length, modeConfig.locked.length, loading])
+    if (!loading) fitWindow(userEntries.length, modeConfig.locked.length, graymapBanner)
+  }, [userEntries.length, modeConfig.locked.length, loading, graymapBanner])
 
   useEffect(() => {
     const unlisten = appWindow.onCloseRequested(async (event) => {
@@ -421,8 +467,6 @@ export default function App() {
     })
     return () => { unlisten.then(fn => fn()) }
   }, [dirty])
-
-  // ── Data helpers ──────────────────────────────────────────────────────────
 
   const fullEntries = [...userEntries, ...modeConfig.locked]
 
@@ -442,7 +486,11 @@ export default function App() {
 
   const handleGraymap = () => {
     const grfNames = availableGrfs.map(g => g.name.toLowerCase())
-    if (!grfNames.includes('graymap.grf')) { setGraymapBanner(true); return }
+    if (!grfNames.includes('graymap.grf')) {
+      setGraymapBanner(true)
+      fitWindow(userEntries.length, modeConfig.locked.length, true)
+      return
+    }
     if (!userEntries.includes('graymap.grf')) {
       setUserEntries(['graymap.grf', ...userEntries.filter(e => e !== 'graymap.grf')])
     }
@@ -461,11 +509,9 @@ export default function App() {
 
   const handleAdd = () => {
     if (!addSelected || userEntries.includes(addSelected) || modeConfig.locked.includes(addSelected)) return
-    setUserEntries([...userEntries, addSelected])
+    setUserEntries([addSelected, ...userEntries])
     setAddSelected('')
   }
-
-  // ── Pointer drag ──────────────────────────────────────────────────────────
 
   const getRowIndexAtY = useCallback((clientY) => {
     for (let i = 0; i < rowRefs.current.length; i++) {
@@ -517,17 +563,16 @@ export default function App() {
     }
   }, [])
 
-  // ── Derived ───────────────────────────────────────────────────────────────
-
   const grfSizeMap = {}
   for (const g of availableGrfs) grfSizeMap[g.name] = g.size
-
-  const lockedSet = new Set(modeConfig.locked)
-  const unusedGrfs = availableGrfs.filter(g => !userEntries.includes(g.name) && !lockedSet.has(g.name))
-
+  const lockedSet  = new Set(modeConfig.locked)
+  const ignoredSet = new Set(modeConfig.ignored)
+  const unusedGrfs = availableGrfs.filter(g =>
+    !userEntries.includes(g.name) &&
+    !lockedSet.has(g.name) &&
+    !ignoredSet.has(g.name)
+  )
   const doQuit = async () => { setDirty(false); await appWindow.close() }
-
-  // ── Loading ───────────────────────────────────────────────────────────────
 
   if (loading) return (
     <div className="flex items-center justify-center h-screen bg-base">
@@ -535,22 +580,20 @@ export default function App() {
     </div>
   )
 
-  // ── Main UI ───────────────────────────────────────────────────────────────
-
   return (
     <div className="relative flex flex-col h-screen bg-base text-text overflow-hidden"
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
     >
-      {/* Unsaved changes / quit modal */}
+      {/* Quit modal */}
       {confirmQuit && (
-        <div className="absolute inset-0 bg-base/80 backdrop-blur-sm flex items-center justify-center z-50">
+        <div className="absolute inset-0 bg-base-80 backdrop-blur-sm flex items-center justify-center z-50">
           <div className="bg-surface border border-border rounded-xl p-6 max-w-xs w-full mx-4">
             <div className="font-display font-bold text-text mb-1">Unsaved changes</div>
             <div className="text-muted text-sm mb-5">You have unsaved changes. Quit anyway?</div>
             <div className="flex gap-2 justify-end">
               <button onClick={doQuit}
-                className="px-4 py-1.5 bg-panel border border-red/40 rounded text-red text-sm font-display font-semibold hover:bg-red/10 transition-colors">
+                className="px-4 py-1.5 bg-panel border border-red-40 rounded text-red text-sm font-display font-semibold hover:bg-red-10 transition-colors">
                 Quit without saving
               </button>
               <button onClick={() => setConfirmQuit(false)}
@@ -574,13 +617,13 @@ export default function App() {
           onCancel={() => setMissingModal(null)} />
       )}
 
-      {/* Header / titlebar */}
+      {/* Titlebar */}
       <header className="flex items-center gap-3 px-5 py-3 border-b bg-titlebar flex-shrink-0"
-        style={{borderColor: 'var(--tb-border-bottom)'}}>
+        style={{borderColor: 'rgb(var(--tb-border-bottom))'}}>
         <div className="flex-1 min-w-0">
           {filePath ? (
             <div className="flex items-center gap-2">
-              <span className="text-titlebar-text/70 text-xs font-mono truncate" title={filePath}>
+              <span className="text-titlebar-70 text-xs font-mono truncate" title={filePath}>
                 {(() => {
                   const parts = filePath.replace(/\//g, '\\').split('\\')
                   return parts.length >= 2 ? parts.slice(-2).join('\\') : filePath
@@ -589,21 +632,31 @@ export default function App() {
               {dirty && <span className="text-amber text-xs font-mono flex-shrink-0">● unsaved</span>}
             </div>
           ) : (
-            <span className="text-titlebar-text/30 text-xs font-mono">{modeConfig.file} not found</span>
+            <span className="text-titlebar-30 text-xs font-mono">{modeConfig.file} not found</span>
           )}
         </div>
+
         {status && <span className={`text-xs font-mono flex-shrink-0 ${status.color}`}>{status.msg}</span>}
+
         <div className="flex gap-2 flex-shrink-0">
           <button onClick={handleReset}
-            className="px-3 py-1.5 rounded text-titlebar-text/80 text-sm font-display font-semibold transition-colors"
-            style={{background: 'var(--tb-btn-bg)', border: '1px solid var(--tb-btn-border)'}}
-            title="Reset to default load order (clears optional entries)">
+            className="px-3 py-1.5 rounded text-sm font-display font-semibold transition-colors"
+            style={{
+              background: 'rgb(var(--tb-btn-bg))',
+              border:     '1px solid rgb(var(--tb-btn-border))',
+              color:      'rgb(var(--tb-btn-text))',
+            }}
+            title="Reset to default load order">
             <RotateCcw size={13} className="inline mr-1.5 -mt-0.5" />
             Defaults
           </button>
           <button onClick={handleGraymap}
-            className="px-3 py-1.5 rounded text-titlebar-text/80 text-sm font-display font-semibold transition-colors"
-            style={{background: 'var(--tb-btn-bg)', border: '1px solid var(--tb-btn-border)'}}
+            className="px-3 py-1.5 rounded text-sm font-display font-semibold transition-colors"
+            style={{
+              background: 'rgb(var(--tb-btn-bg))',
+              border:     '1px solid rgb(var(--tb-btn-border))',
+              color:      'rgb(var(--tb-btn-text))',
+            }}
             title="Add graymap.grf at the top">
             <Map size={13} className="inline mr-1.5 -mt-0.5" />
             Graymap
@@ -611,31 +664,30 @@ export default function App() {
           <button onClick={handleSave} disabled={!dirty || !filePath}
             className="px-3 py-1.5 rounded text-sm font-display font-semibold transition-colors"
             style={dirty && filePath ? {
-              background: 'var(--tb-save-bg)',
-              border: '1px solid var(--tb-save-border)',
-              color: 'var(--tb-save-text)',
+              background: 'rgb(var(--tb-save-bg))',
+              border:     '1px solid rgb(var(--tb-save-border))',
+              color:      'rgb(var(--tb-save-text))',
             } : {
-              background: 'var(--tb-btn-bg)',
-              border: '1px solid var(--tb-btn-border)',
-              color: 'var(--c-titlebar-text)',
-              opacity: 0.3,
-              cursor: 'not-allowed',
+              background: 'rgb(var(--tb-btn-bg))',
+              border:     '1px solid rgb(var(--tb-btn-border))',
+              color:      'rgb(var(--c-titlebar-text))',
+              opacity:    0.3,
+              cursor:     'not-allowed',
             }}>
             Save
           </button>
         </div>
       </header>
 
-      {/* Graymap missing banner */}
+      {/* Graymap banner */}
       {graymapBanner && (
         <GraymapMissingBanner url={modeConfig.graymapUrl} onDismiss={() => setGraymapBanner(false)} />
       )}
 
       {/* Content */}
       <main className="flex-1 overflow-y-auto px-5 pt-4 pb-5">
-
         {fileError ? (
-          <div className="mb-4 flex items-start gap-3 px-4 py-3 bg-surface border border-red/40 rounded-lg">
+          <div className="mb-4 flex items-start gap-3 px-4 py-3 bg-surface border border-red-40 rounded-lg">
             <AlertTriangle size={15} className="text-red flex-shrink-0 mt-0.5" />
             <div>
               <div className="text-sm font-display font-semibold text-red mb-0.5">{modeConfig.file} not found</div>
@@ -648,14 +700,15 @@ export default function App() {
               userEntries={userEntries} availableGrfs={availableGrfs}
               setUserEntries={setUserEntries} setStatus={setStatus} setMissingModal={setMissingModal} />
 
-            <p className="text-muted/60 text-xs font-display mb-3">
+            {/* Hint */}
+            <p className="text-sm font-display mb-3" style={{color: 'rgb(var(--c-hint))'}}>
               GRF files load top-to-bottom. Higher = higher priority. Drag the grip or use arrows to reorder.
             </p>
 
-            {/* Editable GRF rows */}
+            {/* Editable rows */}
             <div className="space-y-1.5 mb-2">
               {userEntries.length === 0 && (
-                <div className="text-muted/30 text-sm font-mono text-center py-6 border border-dashed border-border/40 rounded-lg">
+                <div className="text-muted-30 text-sm font-mono text-center py-6 border border-dashed border-border-40 rounded-lg">
                   No optional entries. The locked files below are always included.
                 </div>
               )}
@@ -674,7 +727,7 @@ export default function App() {
             </div>
 
             {/* Locked rows */}
-            <div className="space-y-1.5 mb-5">
+            <div className="space-y-0.5 mb-5">
               {modeConfig.locked.map((entry, i) => (
                 <LockedRow key={entry} entry={entry}
                   index={userEntries.length + i}
@@ -683,11 +736,18 @@ export default function App() {
             </div>
 
             {/* Add GRF */}
-            <div className="border-t border-border/60 pt-4">
-              <div className="text-muted/60 text-xs font-display font-semibold uppercase tracking-wider mb-2">Add GRF</div>
+            <div className="border-t border-border-60 pt-4">
+              <div className="text-sm font-display font-semibold uppercase tracking-wider mb-2 text-muted-60">
+                Add GRF
+              </div>
               <div className="flex gap-2">
                 <select value={addSelected} onChange={e => setAddSelected(e.target.value)}
-                  className="field-input flex-1">
+                  className="flex-1 rounded px-3 py-1.5 font-mono text-sm focus:outline-none transition-colors"
+                  style={{
+                    background:  'rgb(var(--c-grf-row-bg))',
+                    border:      '1px solid rgb(var(--c-grf-row-border))',
+                    color:       'rgb(var(--c-grf-text))',
+                  }}>
                   <option value="">
                     {unusedGrfs.length === 0 ? '— No unused GRF files found —' : '— Select a GRF file…'}
                   </option>
@@ -698,8 +758,8 @@ export default function App() {
                 <button onClick={handleAdd} disabled={!addSelected}
                   className={`flex-shrink-0 px-4 py-1.5 rounded border font-display font-semibold text-sm transition-colors flex items-center gap-1.5 ${
                     addSelected
-                      ? 'bg-accent/10 border-accent text-accent hover:bg-accent/20'
-                      : 'bg-panel border-border text-muted/30 cursor-not-allowed'}`}>
+                      ? 'bg-accent-10 border-accent text-accent hover:bg-accent-20'
+                      : 'bg-panel border-border text-muted-30 cursor-not-allowed'}`}>
                   <Plus size={14} />Add
                 </button>
               </div>

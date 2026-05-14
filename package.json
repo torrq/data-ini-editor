@@ -3,11 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "vite",
+    "dev:mr": "node -e \"require('fs').copyFileSync('src/theme-mr.css','src/theme.css')\" && tauri dev",
+    "dev:hr": "node -e \"require('fs').copyFileSync('src/theme-hr.css','src/theme.css')\" && cross-env OSRO_MODE=HR tauri dev",
     "build": "vite build",
     "tauri": "tauri",
-    "build:mr": "tauri build --config src-tauri/tauri.mr.conf.json",
-    "build:hr": "cross-env OSRO_MODE=HR tauri build --config src-tauri/tauri.hr.conf.json",
+    "build:mr": "node -e \"require('fs').copyFileSync('src/theme-mr.css','src/theme.css')\" && tauri build --config src-tauri/tauri.mr.conf.json",
+    "build:hr": "node -e \"require('fs').copyFileSync('src/theme-hr.css','src/theme.css')\" && cross-env OSRO_MODE=HR tauri build --config src-tauri/tauri.hr.conf.json",
     "build:all": "npm run build:mr && npm run build:hr"
   },
   "dependencies": {

@@ -9,7 +9,7 @@ edition = "2021"
 tauri-build = { version = "=1.5.3", features = [] }
 
 [dependencies]
-tauri = { version = "=1.6.8", features = [ "window-set-size", "dialog-open", "window-close"] }
+tauri = { version = "=1.6.8", features = [ "window-set-size", "dialog-open", "window-close", "shell-open"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

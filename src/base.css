@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * { box-sizing: border-box; }
+
+  body {
+    background-color: rgb(var(--body-bg));
+    color: rgb(var(--c-text));
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  ::-webkit-scrollbar       { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: rgb(var(--scrollbar-track)); }
+  ::-webkit-scrollbar-thumb { background: rgb(var(--scrollbar-thumb)); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgb(var(--scrollbar-hover)); }
+
+  input[type="range"] {
+    -webkit-appearance: none; height: 4px; border-radius: 2px;
+    background: rgb(var(--range-track)); outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 12px; height: 12px;
+    border-radius: 50%; background: rgb(var(--range-thumb)); cursor: pointer;
+  }
+
+  select, option {
+    background: rgb(var(--c-surface));
+    color: rgb(var(--c-text));
+  }
+}
+
+@layer components {
+  .field-input {
+    @apply bg-panel border border-border rounded px-3 py-1.5 text-text font-mono text-sm
+           focus:outline-none focus:border-accent transition-colors w-full;
+  }
+  .field-label   { @apply text-muted text-xs font-display font-semibold uppercase tracking-wide; }
+  .section-card  { @apply bg-surface border border-border rounded-lg p-5 mb-4; }
+  .section-title { @apply text-text font-display font-bold text-xl tracking-wide mb-1; }
+  .divider       { @apply border-t border-border my-4; }
+  .badge         { @apply font-mono text-xs px-1.5 py-0.5 rounded bg-panel border border-border text-muted; }
+}
