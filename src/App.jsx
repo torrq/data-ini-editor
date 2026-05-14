@@ -13,6 +13,7 @@ const MODES = {
     locked:     ['datamr2.grf', 'datamr.grf', 'palettes.grf', 'data.grf'],
     ignored:    ['gepard.grf'],
     graymapUrl: 'https://osro.mr/graymap.grf',
+    layout:     { rowH: 52, chromeH: 330, minH: 600, maxH: 950, bannerH: 140 },
   },
   HR: {
     label:      'HR',
@@ -20,6 +21,7 @@ const MODES = {
     locked:     ['osro2.grf', 'osro.grf', 'data.grf', 'race.grf'],
     ignored:    ['gepard.grf'],
     graymapUrl: 'https://osro.gg/graymap.grf',
+    layout:     { rowH: 52, chromeH: 330, minH: 600, maxH: 950, bannerH: 140 },
   },
 }
 
@@ -32,14 +34,9 @@ function flash(setStatus, msg, color = 'text-accent') {
 
 // ─── Window resize ────────────────────────────────────────────────────────────
 
-const ROW_H    = 52
-const CHROME_H = 330
-const MIN_H    = 600
-const MAX_H    = 950
-const BANNER_H = 140
-
-async function fitWindow(userCount, lockedCount, hasBanner = false) {
-  const h = Math.min(MAX_H, Math.max(MIN_H, CHROME_H + (userCount + lockedCount) * ROW_H + (hasBanner ? BANNER_H : 0)))
+async function fitWindow(layout, userCount, lockedCount, hasBanner = false) {
+  const { rowH, chromeH, minH, maxH, bannerH } = layout
+  const h = Math.min(maxH, Math.max(minH, chromeH + (userCount + lockedCount) * rowH + (hasBanner ? bannerH : 0)))
   try { await appWindow.setSize(new LogicalSize(750, h)) } catch (_) {}
 }
 
@@ -438,13 +435,13 @@ export default function App() {
       setUserEntries_(user)
       setDirty(false)
       setFileError(null)
-      fitWindow(user.length, cfg.locked.length)
+      fitWindow(cfg.layout, user.length, cfg.locked.length)
     } catch (err) {
       setFilePath(null)
       setUserEntries_([])
       setDirty(false)
       setFileError(String(err))
-      fitWindow(0, cfg.locked.length)
+      fitWindow(cfg.layout, 0, cfg.locked.length)
     }
     const profs = await invoke('get_profiles', { mode: m }).catch(() => [])
     setProfiles(profs)
@@ -458,7 +455,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (!loading) fitWindow(userEntries.length, modeConfig.locked.length, graymapBanner)
+    if (!loading) fitWindow(modeConfig.layout, userEntries.length, modeConfig.locked.length, graymapBanner)
   }, [userEntries.length, modeConfig.locked.length, loading, graymapBanner])
 
   useEffect(() => {
@@ -488,7 +485,7 @@ export default function App() {
     const grfNames = availableGrfs.map(g => g.name.toLowerCase())
     if (!grfNames.includes('graymap.grf')) {
       setGraymapBanner(true)
-      fitWindow(userEntries.length, modeConfig.locked.length, true)
+      fitWindow(modeConfig.layout, userEntries.length, modeConfig.locked.length, true)
       return
     }
     if (!userEntries.includes('graymap.grf')) {
@@ -509,6 +506,7 @@ export default function App() {
 
   const handleAdd = () => {
     if (!addSelected || userEntries.includes(addSelected) || modeConfig.locked.includes(addSelected)) return
+    if (userEntries.length + modeConfig.locked.length >= 10) return
     setUserEntries([addSelected, ...userEntries])
     setAddSelected('')
   }
@@ -572,6 +570,7 @@ export default function App() {
     !lockedSet.has(g.name) &&
     !ignoredSet.has(g.name)
   )
+  const atLimit = userEntries.length + modeConfig.locked.length >= 10
   const doQuit = async () => { setDirty(false); await appWindow.close() }
 
   if (loading) return (
@@ -755,12 +754,12 @@ export default function App() {
                     <option key={g.name} value={g.name}>{g.name} ({g.size})</option>
                   ))}
                 </select>
-                <button onClick={handleAdd} disabled={!addSelected}
+                <button onClick={handleAdd} disabled={!addSelected || atLimit}
                   className={`flex-shrink-0 px-4 py-1.5 rounded border font-display font-semibold text-sm transition-colors flex items-center gap-1.5 ${
-                    addSelected
+                    addSelected && !atLimit
                       ? 'bg-accent-10 border-accent text-accent hover:bg-accent-20'
                       : 'bg-panel border-border text-muted-30 cursor-not-allowed'}`}>
-                  <Plus size={14} />Add
+                  <Plus size={14} />{atLimit ? 'Limit reached' : 'Add'}
                 </button>
               </div>
             </div>
