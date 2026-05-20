@@ -1,5 +1,7 @@
 # OSRO INI Editor
 
+<img width="1520" height="648" alt="image" src="https://github.com/user-attachments/assets/25099c23-16b9-4681-9aeb-0999f52e3128" />
+
 Desktop app for managing the GRF load order in OSRO's `DATA.INI` (MR) and `OSRO.INI` (HR). Supports named profiles, file size display, and drag-to-reorder.
 
 Built with **Tauri v1** (Rust) + **React** + **Tailwind CSS**.
